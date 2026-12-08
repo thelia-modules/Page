@@ -79,8 +79,9 @@ class PageTwigExtension extends AbstractExtension
         $results = [];
 
         foreach ($pages as $page) {
-            $pageI18nQuery = PageI18nQuery::create();
-            $imageTitle = $pageI18nQuery->filterById($page->getId())->findOne();
+            // The current locale first, the first translation of the page when it has none.
+            $imageTitle = PageI18nQuery::create()->filterById($page->getId())->filterByLocale($currentLocale)->findOne()
+                ?? PageI18nQuery::create()->filterById($page->getId())->findOne();
 
             $results[] = [
                 'CODE' => $page->getCode(),
