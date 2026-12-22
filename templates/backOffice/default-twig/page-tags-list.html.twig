@@ -47,7 +47,10 @@
                                     </a>
                                     <form method="post" class="d-inline" action="{{ path('page_tag_delete_page', { tagId: tag.id }) }}">
                                         <input type="hidden" name="_token" value="{{ assignToken() }}">
-                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="{{ 'Delete this tag'|trans({}, 'page.bo.default-twig') }}" aria-label="{{ 'Delete this tag'|trans({}, 'page.bo.default-twig') }}" data-testid="page-tag-delete-{{ tag.id }}">
+                                        <button type="submit"
+                                                data-controller="confirm-modal" data-action="click->confirm-modal#confirm"
+                                                data-confirm-modal-message-value="{{ 'Delete this tag?'|trans({}, 'page.bo.default-twig') }}"
+                                                class="btn btn-sm btn-outline-danger" title="{{ 'Delete this tag'|trans({}, 'page.bo.default-twig') }}" aria-label="{{ 'Delete this tag'|trans({}, 'page.bo.default-twig') }}" data-testid="page-tag-delete-{{ tag.id }}">
                                             <i class="bi bi-trash" aria-hidden="true"></i>
                                         </button>
                                     </form>

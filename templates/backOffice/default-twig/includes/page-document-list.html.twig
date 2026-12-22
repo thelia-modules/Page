@@ -14,7 +14,10 @@
                         <span class="badge text-bg-secondary">{{ document.position }}</span>
                         <form method="post" class="d-inline" action="{{ path('page_document_delete', { pageDocumentId: document.id, pageId: page_id }) }}">
                             <input type="hidden" name="_token" value="{{ assignToken() }}">
-                            <button type="submit" class="btn btn-sm btn-outline-danger page-document-delete" id="document-{{ document.id }}" data-id="{{ document.id }}"
+                            <button type="submit"
+                                    data-controller="confirm-modal" data-action="click->confirm-modal#confirm"
+                                    data-confirm-modal-message-value="{{ 'Delete this document?'|trans({}, 'page.bo.default-twig') }}"
+                                    class="btn btn-sm btn-outline-danger page-document-delete" id="document-{{ document.id }}" data-id="{{ document.id }}"
                                     title="{{ 'Delete'|trans({}, 'page.bo.default-twig') }}"
                                     aria-label="{{ 'Delete'|trans({}, 'page.bo.default-twig') }}"
                                     data-testid="page-document-delete-{{ document.id }}">
