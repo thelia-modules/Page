@@ -42,9 +42,12 @@ CREATE TABLE `page_tag_combination`
             ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
+-- One row per tag: several pages may share one, and `page_tag`.`tag` is unique.
 INSERT INTO `page_tag` (`tag`, `created_at`, `updated_at`)
-SELECT `tag`, `created_at`, `updated_at`
-FROM `page`;
+SELECT `tag`, MIN(`created_at`), MAX(`updated_at`)
+FROM `page`
+WHERE `tag` IS NOT NULL AND `tag` <> ''
+GROUP BY `tag`;
 
 INSERT INTO `page_tag_combination` (`page_id`, `page_tag_id`, `created_at`, `updated_at`)
 SELECT p.id, pt.id, p.`created_at`, p.`updated_at`
