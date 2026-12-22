@@ -2,7 +2,6 @@
 
 namespace Page;
 
-use Page\Model\PageQuery;
 use Propel\Runtime\Connection\ConnectionInterface;
 use Propel\Runtime\Propel;
 use SplFileInfo;
@@ -122,26 +121,69 @@ class Page extends BaseModule
             }
         }
 
-        if ($newVersion === "1.1.2") {
-            $database->insertSql(null, [__DIR__ . DS . 'Config' . DS . 'update'. DS .'nested_sets_1.sql']);
+        $this->buildTree($con ?? Propel::getWriteConnection('TheliaMain'));
+    }
 
-            $query = "SELECT page.* from page order by position";
-            $stmt = $con->prepare($query);
+    /**
+     * Turns the flat page list of the versions before 1.1.2 into a tree. It looks at the tables
+     * rather than at the version: an update that skipped 1.1.2 has recorded a later version
+     * without the conversion. Only the pages outside the tree are placed, under the root, so
+     * an existing tree is left as it is.
+     */
+    private function buildTree(ConnectionInterface $con): void
+    {
+        if (!$this->hasTable($con, 'page')) {
+            return;
+        }
 
-            $stmt->execute();
+        foreach (['tree_left', 'tree_right', 'tree_level'] as $column) {
+            if (!$this->hasColumn($con, 'page', $column)) {
+                $con->exec('ALTER TABLE `page` ADD `'.$column.'` INTEGER NULL');
+            }
+        }
 
+        $hasPosition = $this->hasColumn($con, 'page', 'position');
+
+        $statement = $con->prepare('SELECT `id` FROM `page` WHERE `tree_left` IS NULL ORDER BY '.($hasPosition ? '`position`, `id`' : '`id`'));
+        $statement->execute();
+
+        if ([] !== $pageIds = $statement->fetchAll(\PDO::FETCH_COLUMN)) {
+            $this->appendToRoot($con, $pageIds);
+        }
+
+        if ($hasPosition) {
+            $con->exec('ALTER TABLE `page` DROP COLUMN `position`');
+        }
+    }
+
+    /**
+     * @param list<int|string> $pageIds
+     */
+    private function appendToRoot(ConnectionInterface $con, array $pageIds): void
+    {
+        $findRoot = $con->prepare('SELECT `id`, `tree_right` FROM `page` WHERE `tree_left` = 1');
+        $findRoot->execute();
+
+        if (false === $root = $findRoot->fetch(\PDO::FETCH_ASSOC)) {
             $pageRoot = new \Page\Model\Page();
             $pageRoot->setCode('root');
             $pageRoot->safeMakeRoot(Lang::getDefaultLanguage()->getLocale());
-            $pageRoot->save();
+            $pageRoot->save($con);
 
-            foreach ($stmt->fetchAll(\PDO::FETCH_ASSOC) as $pageData) {
-                $page = PageQuery::create()->findPk($pageData['id']);
-                $page->insertAsLastChildOf($pageRoot);
-                $page->save();
-            }
+            $findRoot->execute();
+            $root = $findRoot->fetch(\PDO::FETCH_ASSOC);
+        }
 
-            $database->insertSql(null, [__DIR__ . DS . 'Config' . DS . 'update'. DS .'nested_sets_2.sql']);
+        // The page and the new right bound of the root move in one statement,
+        // so the tree stays valid if the update stops halfway.
+        $append = $con->prepare(
+            'UPDATE `page` SET `tree_left` = IF(`id` = ?, 1, ?), `tree_right` = IF(`id` = ?, ?, ?), `tree_level` = IF(`id` = ?, 0, 1) WHERE `id` IN (?, ?)'
+        );
+
+        $left = (int) $root['tree_right'];
+        foreach ($pageIds as $pageId) {
+            $append->execute([$root['id'], $left, $root['id'], $left + 2, $left + 1, $root['id'], $root['id'], $pageId]);
+            $left += 2;
         }
     }
 
@@ -149,6 +191,14 @@ class Page extends BaseModule
     {
         $statement = $con->prepare('SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = :table');
         $statement->execute(['table' => $table]);
+
+        return (int) $statement->fetchColumn() > 0;
+    }
+
+    private function hasColumn(ConnectionInterface $con, string $table, string $column): bool
+    {
+        $statement = $con->prepare('SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = :table AND COLUMN_NAME = :column');
+        $statement->execute(['table' => $table, 'column' => $column]);
 
         return (int) $statement->fetchColumn() > 0;
     }
