@@ -148,6 +148,20 @@ final class PageListActionsTest extends WebIntegrationTestCase
         self::assertNull(PageQuery::create()->findPk($page->getId()));
     }
 
+    #[Test]
+    public function theListAsksForConfirmationBeforeDeleting(): void
+    {
+        $this->logIn($this->fixtures->admin());
+        $page = $this->page('Confirmed');
+
+        $crawler = $this->client->request('GET', '/admin/page');
+        $button = $crawler->filter('[data-testid="page-delete-'.$page->getId().'"]');
+
+        self::assertSame('confirm-modal', $button->attr('data-controller'));
+        self::assertSame('click->confirm-modal#confirm', $button->attr('data-action'));
+        self::assertNotEmpty($button->attr('data-confirm-modal-message-value'));
+    }
+
     /**
      * @return array{string, array<string, string>, callable(): bool}
      */
