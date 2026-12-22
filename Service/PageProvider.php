@@ -113,7 +113,10 @@ class PageProvider
         }
 
         foreach ($tags as $tag) {
-            $this->createOrUpdatePageTagCombinaison($pageId, str_replace(" ", "", $tag));
+            // An empty field, or a trailing comma, is not a tag.
+            if ('' !== $tag = trim(str_replace(" ", "", $tag))) {
+                $this->createOrUpdatePageTagCombinaison($pageId, $tag);
+            }
         }
 
         $page->setLocale($locale);
