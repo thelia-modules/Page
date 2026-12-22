@@ -9,6 +9,7 @@ use Page\Model\PageTag;
 use Page\Model\PageTagCombination;
 use Page\Model\PageTagCombinationQuery;
 use Page\Model\PageTagQuery;
+use Propel\Runtime\ActiveQuery\Criteria;
 use Propel\Runtime\Exception\PropelException;
 use Thelia\Exception\UrlRewritingException;
 use TheliaBlocks\Model\BlockGroup;
@@ -112,11 +113,9 @@ class PageProvider
             throw new Exception('Page not Found');
         }
 
-        foreach ($tags as $tag) {
-            // An empty field, or a trailing comma, is not a tag.
-            if ('' !== $tag = trim(str_replace(" ", "", $tag))) {
-                $this->createOrUpdatePageTagCombinaison($pageId, $tag);
-            }
+        // Without a list, the tags of the page are left as they are.
+        if (null !== $tags) {
+            $this->replacePageTags($pageId, $tags);
         }
 
         $page->setLocale($locale);
@@ -196,6 +195,34 @@ class PageProvider
             ->setMetaDescription($metaDescription)
             ->setMetaKeywords($metaKeyWord)
             ->save();
+    }
+
+    /**
+     * @param array<string> $tags the whole list of tags of the page
+     *
+     * @throws PropelException
+     */
+    private function replacePageTags(int $pageId, array $tags): void
+    {
+        $keptTagIds = [];
+        foreach ($tags as $tag) {
+            // A tag renamed from the tag screen may hold spaces: keep it as it is shown.
+            $tag = trim($tag);
+            if (null === PageTagQuery::create()->findOneByTag($tag)) {
+                $tag = str_replace(' ', '', $tag);
+            }
+
+            // An empty field, or a trailing comma, is not a tag.
+            if ('' !== $tag) {
+                $keptTagIds[] = $this->createOrUpdatePageTagCombinaison($pageId, $tag)->getPageTagId();
+            }
+        }
+
+        $removed = PageTagCombinationQuery::create()->filterByPageId($pageId);
+        if ([] !== $keptTagIds) {
+            $removed->filterByPageTagId($keptTagIds, Criteria::NOT_IN);
+        }
+        $removed->delete();
     }
 
     /**
