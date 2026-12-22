@@ -38,6 +38,8 @@
             <form method="post" class="d-inline" action="{{ path('page_delete_page_action', { pageId: page.id }) }}">
                 <input type="hidden" name="_token" value="{{ assignToken() }}">
                 <button type="submit"
+                        data-controller="confirm-modal" data-action="click->confirm-modal#confirm"
+                        data-confirm-modal-message-value="{{ 'Delete this page and its sub-pages?'|trans({}, 'page.bo.default-twig') }}"
                         class="btn btn-sm btn-outline-danger bo-action bo-action--delete"
                         title="{{ 'Delete this page'|trans({}, 'page.bo.default-twig') }}"
                         aria-label="{{ 'Delete this page'|trans({}, 'page.bo.default-twig') }}"
