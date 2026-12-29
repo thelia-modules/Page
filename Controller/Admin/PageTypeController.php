@@ -37,6 +37,10 @@ class PageTypeController extends BaseAdminController
     #[Route('', name: '_list', methods: ['GET'])]
     public function listPageTypeAction()
     {
+        if (null !== $refusal = $this->refuseUnlessGranted(AccessManager::VIEW)) {
+            return $refusal;
+        }
+
         $types = [];
         foreach (\Page\Model\PageTypeQuery::create()->orderById()->find() as $type) {
             $types[] = ['id' => $type->getId(), 'type' => $type->getType()];

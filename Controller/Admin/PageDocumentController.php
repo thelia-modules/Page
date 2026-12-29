@@ -40,6 +40,10 @@ class PageDocumentController extends BaseAdminController
         \Symfony\Contracts\EventDispatcher\EventDispatcherInterface $dispatcher,
         $pageId
     ): Response|string {
+        if (null !== $refusal = $this->refuseUnlessGranted(AccessManager::VIEW)) {
+            return $refusal;
+        }
+
         $locale = $session->getLang()->getLocale();
 
         $documents = [];

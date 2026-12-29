@@ -36,6 +36,10 @@ class PageImageController extends BaseAdminController
     #[Route('/list/{pageId}', name: '_list', methods: ['POST'])]
     public function getImageListAction(LibraryImageService $libraryImageService, $pageId): Response|string
     {
+        if (null !== $refusal = $this->refuseUnlessGranted(AccessManager::VIEW)) {
+            return $refusal;
+        }
+
         $images = [];
         $itemImages = \TheliaLibrary\Model\LibraryItemImageQuery::create()
             ->filterByItemType('page')

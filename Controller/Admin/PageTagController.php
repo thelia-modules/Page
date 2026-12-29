@@ -24,6 +24,10 @@ class PageTagController extends BaseAdminController
     #[Route('', name:'_list', methods: 'GET')]
     public function listPageTagAction(): Response|RedirectResponse
     {
+        if (null !== $refusal = $this->refuseUnlessGranted(AccessManager::VIEW)) {
+            return $refusal;
+        }
+
         $tags = [];
         foreach (PageTagQuery::create()->orderById()->find() as $tag) {
             $tags[] = ['id' => $tag->getId(), 'tag' => $tag->getTag()];
@@ -37,6 +41,10 @@ class PageTagController extends BaseAdminController
     #[Route('/new', name:'_new_tag', methods: 'GET')]
     public function newPageTagViewAction(Request $request): Response|RedirectResponse
     {
+        if (null !== $refusal = $this->refuseUnlessGranted(AccessManager::VIEW)) {
+            return $refusal;
+        }
+
         return $this->render('new-tag', [
             'tag_form' => $this->createForm(PageTagForm::class)->getForm()->createView(),
         ]);
@@ -76,6 +84,10 @@ class PageTagController extends BaseAdminController
     #[Route('/edit/{tagId}', name:'_edit_page', methods: 'GET')]
     public function editPageTagViewAction($tagId): Response|RedirectResponse
     {
+        if (null !== $refusal = $this->refuseUnlessGranted(AccessManager::VIEW)) {
+            return $refusal;
+        }
+
         if (null === $tag = PageTagQuery::create()->findOneById($tagId)) {
             return $this->generateRedirect('/admin/page-tags?error=' . "no tags found");
         }

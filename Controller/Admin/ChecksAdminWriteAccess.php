@@ -20,9 +20,9 @@ use Thelia\Core\Security\Exception\TokenAuthenticationException;
 use Thelia\Tools\TokenProvider;
 
 /**
- * Shared checks for the admin actions that change data outside a Symfony form:
- * the session token must come in the POST body, and the administrator must hold
- * the requested access on the Page module.
+ * Shared checks for the admin actions: the administrator must hold the requested
+ * access on the Page module, and an action that changes data outside a Symfony form
+ * also needs the session token in the POST body.
  */
 trait ChecksAdminWriteAccess
 {

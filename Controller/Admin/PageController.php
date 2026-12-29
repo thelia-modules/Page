@@ -39,6 +39,10 @@ class PageController extends BaseAdminController
     #[Route('', name: '_list', methods: ['GET'])]
     public function listPageAction(Session $session): Response
     {
+        if (null !== $refusal = $this->refuseUnlessGranted(AccessManager::VIEW)) {
+            return $refusal;
+        }
+
         $locale = $session->getLang()->getLocale();
 
         return $this->render('pages-list', [
@@ -51,6 +55,10 @@ class PageController extends BaseAdminController
     #[Route('/new', name: '_new_page', methods: ['GET'])]
     public function newPageViewAction(Request $request): Response
     {
+        if (null !== $refusal = $this->refuseUnlessGranted(AccessManager::VIEW)) {
+            return $refusal;
+        }
+
         $parent = $request->query->get('parent');
 
         return $this->render('new-page', [
@@ -176,6 +184,10 @@ class PageController extends BaseAdminController
     #[Route('/edit/{pageId}', name: '_edit_page', methods: ['GET'])]
     public function editPageViewAction(Request $request, Session $session, PageService $pageService, $pageId): RedirectResponse|Response
     {
+        if (null !== $refusal = $this->refuseUnlessGranted(AccessManager::VIEW)) {
+            return $refusal;
+        }
+
         try {
             $locale = $session->getAdminEditionLang()->getLocale();
 
