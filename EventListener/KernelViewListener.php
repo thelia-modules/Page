@@ -116,6 +116,11 @@ class KernelViewListener implements EventSubscriberInterface
                 $locale,
                 null,
                 \PDO::PARAM_STR
+            )
+            // A hidden block group is not for the visitors.
+            ->addJoinCondition(
+                'block_group_i18n',
+                '`block_group_i18n`.`id` IN (SELECT `block_group`.`id` FROM `block_group` WHERE `block_group`.`visible` = 1)'
             );
         $pageQuery->withColumn('block_group_i18n.title', 'block_group_title');
         $pageQuery->withColumn('block_group_i18n.json_content', 'block_group_content');
