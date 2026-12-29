@@ -104,6 +104,31 @@ final class TreeUpdateTest extends IntegrationTestCase
         $this->assertFlatTree([2, 1, 50]);
     }
 
+    /**
+     * The module ships inactive: a shop that never used it has none of its tables, and refreshing
+     * the modules must not fail on it.
+     */
+    #[Test]
+    public function updatingAModuleThatWasNeverActivatedDoesNothing(): void
+    {
+        $this->con->exec('SET FOREIGN_KEY_CHECKS = 0');
+        foreach ($this->pageTables() as $table) {
+            $this->con->exec('DROP TABLE `'.$table.'`');
+        }
+
+        (new Page())->update('1.1.0', '2.2.8', $this->con);
+
+        self::assertSame([], $this->pageTables());
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function pageTables(): array
+    {
+        return $this->column("SELECT `TABLE_NAME` FROM information_schema.TABLES WHERE `TABLE_SCHEMA` = DATABASE() AND (`TABLE_NAME` = 'page' OR `TABLE_NAME` LIKE 'page\\_%')");
+    }
+
     private function installOldSchema(): void
     {
         $this->con->exec('SET FOREIGN_KEY_CHECKS = 0');

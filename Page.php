@@ -106,6 +106,13 @@ class Page extends BaseModule
      */
     public function update($currentVersion, $newVersion, ?ConnectionInterface $con = null): void
     {
+        $con ??= Propel::getWriteConnection('TheliaMain');
+
+        // Never activated: the activation installs the tables of the current version.
+        if (!$this->hasTable($con, 'page')) {
+            return;
+        }
+
         $finder = Finder::create()
             ->name('*.sql')
             ->depth(0)
@@ -121,7 +128,7 @@ class Page extends BaseModule
             }
         }
 
-        $this->buildTree($con ?? Propel::getWriteConnection('TheliaMain'));
+        $this->buildTree($con);
     }
 
     /**
@@ -132,10 +139,6 @@ class Page extends BaseModule
      */
     private function buildTree(ConnectionInterface $con): void
     {
-        if (!$this->hasTable($con, 'page')) {
-            return;
-        }
-
         foreach (['tree_left', 'tree_right', 'tree_level'] as $column) {
             if (!$this->hasColumn($con, 'page', $column)) {
                 $con->exec('ALTER TABLE `page` ADD `'.$column.'` INTEGER NULL');
